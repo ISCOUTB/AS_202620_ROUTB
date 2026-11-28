@@ -523,7 +523,7 @@ void main() {
       expect(api.myRequestsCalls, 1);
     });
 
-    testWidgets('se pausa en segundo plano y se reanuda al volver', (
+    testWidgets('recupera al volver la aceptación que llegó sin aviso', (
       tester,
     ) async {
       await _usePhone(tester, const Size(360, 640));
@@ -541,9 +541,13 @@ void main() {
       await tester.pump(const Duration(seconds: 45));
       expect(api.myRequestsCalls, 1);
 
+      api.status = 'accepted';
       await _setLifecycleState(tester, AppLifecycleState.resumed);
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 15));
+      await _settle(tester);
+      expect(api.myRequestsCalls, 2);
+
+      // La respuesta REST ya confirmó el cupo y detuvo el sondeo.
+      await tester.pump(const Duration(seconds: 45));
       await _settle(tester);
       expect(api.myRequestsCalls, 2);
     });

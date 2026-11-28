@@ -33,5 +33,6 @@ Las decisiones arquitectónicas que impactan significativamente la estructura, l
 | [ADR 0027](../adr/0027-retirar-consentimiento-propio-de-ubicacion.md) | Aceptado | Retirar el consentimiento propio de ubicación y usar únicamente el permiso del sistema operativo, manteniendo ofuscación, retención y purga. |
 | [ADR 0028](../adr/0028-eliminacion-de-cuenta.md) | Aceptado | Eliminar la cuenta autenticada con confirmación explícita y bloquear la operación mientras existan viajes o solicitudes activas. |
 | [ADR 0029](../adr/0029-modalidades-de-viaje.md) | Aceptado | Permitir que una misma cuenta alterne entre pasajero y conductor, con la habilitación del vehículo como control de permisos. |
+| [ADR 0030](../adr/0030-reconciliacion-al-reanudar.md) | Aceptado | Reconciliar las solicitudes por REST cuando el pasajero vuelve al primer plano. |
 
 ---

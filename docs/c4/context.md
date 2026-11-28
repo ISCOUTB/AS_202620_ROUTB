@@ -4,21 +4,19 @@
 flowchart TD
     EC["Estudiante Conductor<br/>[Persona]<br/>"]
     EP["Estudiante Pasajero<br/>[Persona]<br/>"]
-    ADM["Administrador<br/>[Persona]<br/>"]
     R["ROUTB<br/>[Sistema]<br/><br/>Plataforma de Movilidad<br/>Colaborativa para<br/>Estudiantes"]
     MAP["Servicio de<br/>Mapas y<br/>Geolocalización<br/>[Sistema Externo]<br/><br/>• Mapas<br/>• Ubicaciones"]
     PUSH["Servicio de<br/>Notificaciones Push<br/>[Sistema Externo]<br/><br/>• Avisos de eventos<br/>• Notificaciones<br/>del sistema"]
     %% Conexiones principales
     EC -->|"Publica recorridos, gestiona cupos y solicitudes"| R
     EP -->|"Busca recorridos, solicita cupos y gestiona viajes"| R
-    ADM -->|"Gestiona usuarios, reportes e incidencias"| R
     R -->|"Consulta mapas y geolocalización"| MAP
     R -->|"Envía avisos y notificaciones"| PUSH
     %% Estilos
     classDef actor fill:#111827,stroke:#2dd4bf,color:#fff,stroke-width:2px
     classDef system fill:#064e3b,stroke:#2dd4bf,color:#fff,stroke-width:2px
     classDef service fill:#334155,stroke:#2dd4bf,color:#fff,stroke-width:2px
-    class EC,EP,ADM actor
+    class EC,EP actor
     class R system
     class MAP,PUSH service
 ```
@@ -50,12 +48,11 @@ title: "[Contenedores] ROUTB - Nivel 2"
 flowchart TD
     EC["Estudiante Conductor<br/>[Persona]"]
     EP["Estudiante Pasajero<br/>[Persona]"]
-    ADM["Administrador<br/>[Persona]"]
 
     subgraph ROUTB["ROUTB · Plataforma de Movilidad Colaborativa"]
-        APP["Aplicación Móvil<br/>[Contenedor: Flutter]<br/><br/>Interfaz para conductores,<br/>pasajeros y administrador"]
+        APP["Cliente Flutter móvil o web<br/>[Contenedor: Flutter]<br/><br/>Interfaz para conductores y pasajeros"]
         API["API Backend<br/>[Contenedor: FastAPI · Monolito Modular]<br/><br/>Expone toda la funcionalidad<br/>de ROUTB vía API REST/JSON<br/><br/>(ADR 0001)"]
-        DB[("Base de Datos<br/>[Contenedor: PostgreSQL]<br/><br/>Usuarios, recorridos, cupos,<br/>solicitudes, reputación e historial")]
+        DB[("Base de Datos<br/>[Contenedor: PostgreSQL]<br/><br/>Usuarios, recorridos, cupos,<br/>solicitudes y paradas")]
     end
 
     MAP["Servicio de Mapas y<br/>Geolocalización<br/>[Sistema Externo]"]
@@ -63,10 +60,12 @@ flowchart TD
 
     EC -->|"Usa"| APP
     EP -->|"Usa"| APP
-    ADM -->|"Usa"| APP
+    WEB["Nginx · alternativa web separada del laboratorio"] -->|"Sirve Flutter Web"| APP
+    WEB -.->|"Proxy /api/ si se configura"| API
+    API -->|"Calcula rutas con OSRM"| MAP
     APP -->|"Llamadas API<br/>[REST/JSON · HTTPS]"| API
     APP -->|"Consulta rutas y ubicaciones<br/>[REST/JSON · HTTPS]"| MAP
-    API -->|"Lee y escribe<br/>[SQL · asyncpg]"| DB
+    API -->|"Lee y escribe<br/>[SQL · SQLAlchemy]"| DB
     API -->|"Solicita envío de notificaciones<br/>[REST/JSON · HTTPS]"| PUSH
     PUSH -.->|"Entrega notificaciones a<br/>[Push/FCM]"| EC
     PUSH -.->|"Entrega notificaciones a<br/>[Push/FCM]"| EP
@@ -74,7 +73,7 @@ flowchart TD
     classDef actor fill:#111827,stroke:#2dd4bf,color:#fff,stroke-width:2px
     classDef container fill:#0e7490,stroke:#2dd4bf,color:#fff,stroke-width:2px
     classDef service fill:#334155,stroke:#2dd4bf,color:#fff,stroke-width:2px
-    class EC,EP,ADM actor
+    class EC,EP actor
     class APP,API,DB container
     class MAP,PUSH service
 ```
@@ -123,9 +122,8 @@ title: "[Componentes] ROUTB - Nivel 3: API Backend"
 flowchart TD
     EC["Estudiante Conductor<br/>[Persona]"]
     EP["Estudiante Pasajero<br/>[Persona]"]
-    ADM["Administrador<br/>[Persona]"]
 
-    APP["Aplicación Móvil<br/>[Contenedor: Flutter]<br/><br/>Interfaz de usuario y consumo de APIs"]
+    APP["Cliente Flutter móvil o web<br/>[Contenedor: Flutter]<br/><br/>Interfaz de usuario y consumo de APIs"]
 
     MAP["Servicio de Mapas y<br/>Geolocalización<br/>[Sistema Externo]<br/><br/>Visualización de mapas y rutas"]
 
@@ -144,10 +142,8 @@ flowchart TD
 
             REQUESTS["Solicitudes y Cupos<br/>[Componente]<br/><br/>Solicitar, aprobar o rechazar cupos;<br/>mantiene disponibilidad consistente"]
 
-            REPUTATION["Reputación e Historial<br/>[Componente]<br/><br/>Calificaciones, comentarios<br/>e historial de viajes"]
-
-            ADMIN["Administración<br/>[Componente]<br/><br/>Gestión, moderación y estadísticas<br/>de la plataforma"]
-
+            MATCHING["Matching: sugerencias de viajes y paradas"]
+            SUPPORT["Soporte: recepción de reportes"]
             NOTIFICATIONS["Servicio de Notificaciones<br/>[Componente]<br/><br/>Coordina eventos de alertas ante<br/>cambios en viajes y solicitudes"]
         end
 
@@ -165,7 +161,6 @@ flowchart TD
     %% Interacción usuarios -> aplicación
     EC -->|"Usa"| APP
     EP -->|"Usa"| APP
-    ADM -->|"Usa"| APP
 
     %% Aplicación móvil -> Servicio de mapas (responsabilidad de cliente)
     APP -->|"Consulta mapas y rutas<br/>[REST/JSON · HTTPS]"| MAP
@@ -178,27 +173,29 @@ flowchart TD
     REST --> USERS
     REST --> TRIPS
     REST --> REQUESTS
-    REST --> REPUTATION
-    REST --> ADMIN
 
-    %% Eventos hacia el módulo de notificaciones
-    TRIPS -->|"Dispara eventos"| NOTIFICATIONS
-    REQUESTS -->|"Dispara eventos"| NOTIFICATIONS
+    REST --> MATCHING
+    MATCHING --> PERSISTENCE
+    MATCHING -->|"Routing compartido / OSRM"| MAP
+    REST --> SUPPORT
+    SUPPORT --> PERSISTENCE
+
+    %% Despacho después de confirmar la transacción
+    TRIPS -->|"Programa tarea push"| NOTIFICATIONS
+    REQUESTS -->|"Programa tarea push"| NOTIFICATIONS
 
     %% Módulos de dominio -> Persistencia
     AUTH --> PERSISTENCE
     USERS --> PERSISTENCE
     TRIPS --> PERSISTENCE
     REQUESTS --> PERSISTENCE
-    REPUTATION --> PERSISTENCE
-    ADMIN --> PERSISTENCE
 
     %% Notificaciones -> Adaptador externo
     NOTIFICATIONS --> PUSH_ADAPTER
 
     %% Infraestructura -> Servicios externos
     PUSH_ADAPTER -->|"REST/JSON · HTTPS"| PUSH
-    PERSISTENCE -->|"SQL / asyncpg"| DB
+    PERSISTENCE -->|"SQL / SQLAlchemy"| DB
 
     %% Clases de estilo C4
     classDef actor fill:#111827,stroke:#2dd4bf,color:#fff,stroke-width:2px
@@ -206,9 +203,9 @@ flowchart TD
     classDef component fill:#155e75,stroke:#67e8f9,color:#fff,stroke-width:2px
     classDef service fill:#334155,stroke:#2dd4bf,color:#fff,stroke-width:2px
 
-    class EC,EP,ADM actor
+    class EC,EP actor
     class APP,DB container
-    class REST,AUTH,USERS,TRIPS,REQUESTS,NOTIFICATIONS,REPUTATION,ADMIN,PUSH_ADAPTER,PERSISTENCE component
+    class REST,AUTH,USERS,TRIPS,REQUESTS,NOTIFICATIONS,MATCHING,SUPPORT,PUSH_ADAPTER,PERSISTENCE component
     class MAP,PUSH service
 ```
 | Elemento | Significado |

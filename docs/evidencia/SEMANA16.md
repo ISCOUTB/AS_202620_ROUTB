@@ -1,5 +1,7 @@
 # ROUTB · Evidencias del cierre de semana 16
 
+**Candidato evaluado el 25 de noviembre.** [master, eb38d11](https://github.com/ISCOUTB/AS_202620_ROUTB/commit/eb38d11f34fdf647c840072d47fea49df7a845d1) · [CI del candidato](https://github.com/ISCOUTB/AS_202620_ROUTB/actions/runs/45113237913). Las mediciones siguientes conservan su referencia original.
+
 Revisión del 22 de noviembre de 2026, hora de Colombia. El estado funcional de referencia es [master, 9287f8a](https://github.com/ISCOUTB/AS_202620_ROUTB/commit/9287f8a1c74e8b27926aee9b5793b99b900a9912), integrado a las 22:39:15 mediante el [PR 84](https://github.com/ISCOUTB/AS_202620_ROUTB/pull/84). Comparte el árbol Git `82d8d60` con la revisión inspeccionada de `Changes` (`3c98a1e`). La fecha límite académica queda por contrastar con la convocatoria. Este índice reúne las pruebas del producto y enlaza los registros originales de [semanas anteriores](../evidencia/).
 
 ## Sistema desplegado

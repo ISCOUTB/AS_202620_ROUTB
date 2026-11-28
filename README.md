@@ -33,6 +33,10 @@ La descripción completa del problema se encuentra en [Problema](docs/problema.m
 
 ---
 
+## Entrega posterior al corte final
+
+[Matriz, cambios, verificación y retrospectiva](docs/evidencia/CIERRE-FINAL.md). La [API](https://routb.iscoutb.dev/health) y el [cliente Flutter Web](https://approutb.iscoutb.dev/) tienen dominios distintos. El laboratorio levanta el backend; el cliente web tiene su propia imagen. [Topología y configuración del proxy](docs/arc42/07_vista_de_despliegue.md).
+
 ## Equipo de desarrollo
 
 - Diego Baron

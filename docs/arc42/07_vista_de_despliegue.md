@@ -29,6 +29,12 @@ flowchart LR
         PUSH["Notificaciones<br/><b>Dónde funciona:</b> Firebase Cloud Messaging"]
     end
  
+    WEB["Nginx :8080 · despliegue web independiente"] -->|"Sirve archivos Flutter"| BROWSER["Navegador"]
+    U --> BROWSER
+    BROWSER -->|"REST con URL compilada"| API
+    BROWSER -.->|"Si la URL usa /api/"| WEB
+    WEB -.->|"Proxy opcional /api/"| API
+    API -->|"Cálculo de rutas OSRM"| MAP
     U -->|"Usa la pantalla del celular"| APP
     APP -->|"Envía y recibe datos<br/>(conexión segura HTTPS)"| API
     APP -->|"Pide mapas<br/>(conexión segura HTTPS)"| MAP
@@ -36,6 +42,10 @@ flowchart LR
     API -->|"Envía avisos<br/>(conexión segura HTTPS)"| PUSH
 ```
  
+### Cliente web y alcance del laboratorio
+
+[compose.lab.yaml](../../compose.lab.yaml) declara el backend y utiliza PostgreSQL remoto. El [Dockerfile web](../../frontend/Dockerfile) construye otro contenedor. [Nginx](../../frontend/nginx.conf) sirve Flutter en el puerto 8080. El navegador utiliza la URL compilada en `ROUTB_API_BASE_URL`: por defecto llama directamente a la API; si se compila con el origen web seguido de `/api`, Nginx reenvía esas peticiones al backend. La [evidencia del cierre](../evidencia/CIERRE-FINAL.md) distingue los dos dominios y la versión acreditada.
+
 ### Por qué está organizado así
  
 ROUTB funciona como un sistema con tres partes que se reparten el trabajo: la app del celular, el servidor y la base de datos.

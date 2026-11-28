@@ -156,3 +156,25 @@ Protección frente a concurrencia: `backend/tests/test_requests_concurrency.py` 
 Autorización por rol: solo el conductor dueño del viaje puede aceptar o rechazar; solo el pasajero dueño puede retirar. El módulo de autenticación valida el token antes de llegar al módulo `requests`.
 
 ---
+
+## Recuperación de una aceptación sin aviso push
+
+```mermaid
+sequenceDiagram
+    participant C as Conductor
+    participant A as API
+    participant D as PostgreSQL
+    participant P as App del pasajero
+    C->>A: Aceptar solicitud
+    A->>D: Confirmar aceptación y descontar cupos
+    D-->>A: Commit
+    A-->>C: 200
+    Note over A,P: La tarea FCM puede perderse tras el commit
+    P->>A: GET /requests/me al volver al primer plano
+    A->>D: Consultar solicitudes del pasajero autenticado
+    D-->>A: Solicitud aceptada
+    A-->>P: Estado accepted
+    Note over P: Actualiza Mis viajes y detiene el sondeo si ya no hay pendientes
+```
+
+[ADR 0030](../adr/0030-reconciliacion-al-reanudar.md) · [Prueba de recuperación sin push](../../frontend/test/my_trip_test.dart).

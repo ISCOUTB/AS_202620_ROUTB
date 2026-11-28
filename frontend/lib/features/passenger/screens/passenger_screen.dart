@@ -165,6 +165,7 @@ class _PassengerScreenState extends State<PassengerScreen>
     _appInForeground = foreground;
     if (foreground) {
       _updateDayWindow();
+      unawaited(_loadMyRequests(silent: _lastMyRequestsSync != null));
     } else {
       _midnightTimer?.cancel();
     }
